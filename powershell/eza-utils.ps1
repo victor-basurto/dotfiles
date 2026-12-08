@@ -9,7 +9,7 @@ $env:EZA_CONFIG_DIR = "$env:USERPROFILE\.config\.dotfiles\eza"
 function l {
   eza -l --tree --group-directories-first --icons=always --color=always --all --git-ignore --no-permissions --no-time --no-user --no-filesize --git $args
 }
-function l-all {
+function l_all {
   eza -l --tree --group-directories-first --icons=always --color=always --all --git-ignore --git $args
 }
 
@@ -23,7 +23,7 @@ function l-all {
 #  git-ignore behavior
 #  no metadata
 #####################################################
-function lt-dirs-only {
+function lt_dirs_only {
   eza --tree --only-dirs --group-directories-first --icons=always --color=always --all --git-ignore $args
 }
 
@@ -50,7 +50,7 @@ function lt-dirs-only {
 #   exclude multiple folder with 2 depth delimiter
 #   lt-dirs-exclude serialization platform -Depth 2
 #####################################################
-function lt-dirs-exclude {
+function lt_dirs_exclude {
   [CmdletBinding()]
   param(
     [Parameter(Mandatory=$true, Position=0, ValueFromRemainingArguments=$true)]
@@ -136,7 +136,7 @@ function lt-dirs-exclude {
 #   • Excluded folder names are matched recursively
 #     throughout the tree
 #####################################################
-function lt-exclude {
+function lt_exclude {
   [CmdletBinding()]
   param(
     [Parameter(Mandatory = $true, Position = 0, ValueFromRemainingArguments = $true)]

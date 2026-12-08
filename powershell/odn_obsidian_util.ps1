@@ -12,9 +12,9 @@ function odn {
     # ── Date Components ─────────────────────────────────────
     $date = Get-Date
     $currentYear      = $date.ToString("yyyy")
-    $currentMonthNum  = $date.ToString("MM") # Fixed to MM for Month Number
+    # $currentMonthNum  = $date.ToString("MM") # Fixed to MM for Month Number
     $currentMonthAbbr = $date.ToString("MMM").ToLower()
-    $currentDay       = $date.ToString("dd")
+    # $currentDay       = $date.ToString("dd")
     $currentWeekday   = $date.ToString("dddd").ToLower()
     $fullDateString   = $date.ToString("yyyy-MM-dd")
 
