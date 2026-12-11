@@ -170,6 +170,36 @@ serfix() {
   dotnet sitecore ser validate --fix
 }
 
+# Lists sxa-contentSettings paths and scopes across SCS .module.json files.
+# Usage: scs-get-sxa-settings [search_dir]
+#        scs-get-sxa-settings
+#        scs-get-sxa-settings src/Project
+scs-get-sxa-settings() {
+  local dir="${1:-src/serialization}"
+  find "$dir" -name "*.module.json" -exec jq -r '
+    .items.includes[]?
+    | select(.name == "sxa-contentSettings")
+    | "\(input_filename): \(.path) -> \(.scope)"
+  ' {} +
+}
+# Sets the scope of sxa-contentSettings rules in SCS .module.json files.
+# Usage: scs-set-sxa-settings-scope [search_dir] [target_scope]
+#        scs-get-sxa-settings-scope
+#        scs-get-sxa-settings-scope src/serialization ItemAndChildren
+scs-set-sxa-settings-scope() {
+  local dir="${1:-src/serialization}"
+  local scope="${2:-ItemAndDescendants}"
+
+  find "$dir" -name "*.module.json" -exec sh -c '
+    scope="$1"; shift
+    for file do
+      if jq -e ".items.includes[]? | select(.name == \"sxa-contentSettings\" and .scope != \"$scope\")" "$file" >/dev/null; then
+        jq "(.items.includes[] | select(.name == \"sxa-contentSettings\")).scope = \"$scope\"" "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+        echo "Updated: $file"
+      fi
+    done
+  ' sh "$scope" {} +
+}
 # ==============================================================================
 # Function: ser_module
 # Description: Pulls Sitecore serialization modules (Content or Media) for 

@@ -5,22 +5,22 @@ function fz {
   nvim (fzf --style full --preview 'bat -n --color=always {}')
 }
 
-function fzg {
 <#
-.SYNOPSIS
-Static, codebase-wide fuzzy text search utilizing Ripgrep and FZF.
-.DESCRIPTION
-Scans all files in the current directory tree for text contents using Ripgrep,
-pipes the consolidated list into FZF for fuzzy filtering, and previews the file
-using Bat. Selecting a line automatically opens Neovim directly at that line number.
-.INPUTS
-None.
-.OUTPUTS
-None.
-.EXAMPLE
-fzg
-Launches the interface. Type your search string (e.g., "function fz") to filter.
+  .SYNOPSIS
+    Static, codebase-wide fuzzy text search utilizing Ripgrep and FZF.
+  .DESCRIPTION
+    Scans all files in the current directory tree for text contents using Ripgrep,
+    pipes the consolidated list into FZF for fuzzy filtering, and previews the file
+    using Bat. Selecting a line automatically opens Neovim directly at that line number.
+  .INPUTS
+    None.
+  .OUTPUTS
+    None.
+  .EXAMPLE
+    fzg
+    Launches the interface. Type your search string (e.g., "function fz") to filter.
 #>
+function fzg {
   $selection = rg --line-number --no-heading --color=always --smart-case "" | 
   fzf --ansi `
   --style full `
@@ -45,22 +45,22 @@ Launches the interface. Type your search string (e.g., "function fz") to filter.
     nvim "+$line" $file
   }
 }
-function fzlive {
 <#
-.SYNOPSIS
-Dynamic Live Grep matching text interactively as you type.
-.DESCRIPTION
-Instead of searching everything at startup, this maps your active keystrokes
-directly to a live background Ripgrep query. Ideal for large codebases or monorepos
-where a blank startup search is resource-heavy. Previews with syntax highlighting.
-.INPUTS
-None.
-.OUTPUTS
-None.
-.EXAMPLE
-fzlive
-Launches a blank prompt. Type any phrase (e.g., "Set-Alias") to query files on the fly.
+  .SYNOPSIS
+    Dynamic Live Grep matching text interactively as you type.
+  .DESCRIPTION
+    Instead of searching everything at startup, this maps your active keystrokes
+    directly to a live background Ripgrep query. Ideal for large codebases or monorepos
+    where a blank startup search is resource-heavy. Previews with syntax highlighting.
+  .INPUTS
+    None.
+  .OUTPUTS
+    None.
+  .EXAMPLE
+    fzlive
+    Launches a blank prompt. Type any phrase (e.g., "Set-Alias") to query files on the fly.
 #>
+function fzlive {
   $selection = fzf --ansi --disabled --style full `
   --bind "start:reload(rg --column --line-number --no-heading --color=always --smart-case '')" `
   --bind "change:reload(rg --column --line-number --no-heading --color=always --smart-case {q} || true)" `
@@ -560,6 +560,84 @@ function fdir {
     [string]$Pattern
   )
   Get-ChildItem -Recurse -Directory -Filter "*$Pattern*" -ErrorAction SilentlyContinue
+}
+
+##########################################################
+################# XMCLOUD-SERIALIZATION ##################
+##########################################################
+# find which `.module.json` alredy tracks "<specific-content-words>" in settings
+# use: FindSettingsByWord "Site Grouping"
+function FindSettingsByWord {
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$Pattern
+  )
+  Get-ChildItem -Path "src/serialization" -Filter "*.module.json" -Recurse | ForEach-Object {
+    $json = Get-Content $_.FullName -Raw | ConvertFrom-Json
+    $rules = $json.items.includes | Where-Object { $_.path -like "*$Pattern*" -or $_.name -like "*site*" }
+    foreach ($r in $rules) {
+      [PSCustomObject]@{
+        ModuleNamespace = $json.namespace
+        File            = $_.FullName.Replace((Get-Location).Path + "\", "")
+        RuleName        = $r.name
+        Path            = $r.path
+        Scope           = $r.scope
+      }
+    }
+  } | Format-Table -AutoSize
+}
+
+# Lists all sxa-contentSettings serialization rules across SCS module files.
+# Recursively scans .module.json files to locate any sxa-contentSettings serialization 
+# rule and outputs a formatted table of the file path, Sitecore item path, and serialization scope
+#
+# PARAMETER Path - Root directory to search for *.module.json files. Defaults to "src/serialization".
+# usage:  `Get-ScsSxaContentSettings`
+#         `Get-ScsSxaContentSettings -Path "src/Feature`
+function Get-ScsSxaContentSettings {
+param([string]$Path = "src/serialization")
+  Get-ChildItem -Path $Path -Filter "*.module.json" -Recurse | ForEach-Object {
+    $json = Get-Content $_.FullName -Raw | ConvertFrom-Json
+    $rule = $json.items.includes | Where-Object { $_.name -eq "sxa-contentSettings" }
+    if ($rule) {
+      [PSCustomObject]@{
+        File  = $_.FullName.Replace((Get-Location).Path + "\", "")
+        Path  = $rule.path
+        Scope = $rule.scope
+      }
+    }
+  } | Format-Table -AutoSize
+}
+# Enforces a target serialization scope on sxa-contentSettings rules.
+# Finds sxa-contentSettings rules across .module.json files and updates their 
+# scope (defaulting to ItemAndDescendants) if it does not already match, saving the modified JSON in place.
+#
+# PARAMETER Path - Root directory to search. Defaults to "src/serialization".
+# PARAMETER Scope - Target SCS scope (e.g., singleItem, ItemAndChildren, ItemAndDescendant)
+# usage:  Set-ScsSxaContentSettingsScope
+#         Set-ScsSxaContentSettingsScope -Scope "ItemAndChildren"
+function Set-ScsSxaContentSettingsScope {
+    param(
+        [string]$Path = "src/serialization",
+        [string]$Scope = "ItemAndDescendants"
+    )
+
+    Get-ChildItem -Path $Path -Filter "*.module.json" -Recurse | ForEach-Object {
+        $json = Get-Content $_.FullName -Raw | ConvertFrom-Json
+        $updated = $false
+
+        foreach ($inc in $json.items.includes) {
+            if ($inc.name -eq "sxa-contentSettings" -and $inc.scope -ne $Scope) {
+                $inc.scope = $Scope
+                $updated = $true
+            }
+        }
+
+        if ($updated) {
+            $json | ConvertTo-Json -Depth 10 | Set-Content $_.FullName -Encoding UTF8
+            Write-Host "Updated: $($_.FullName)"
+        }
+    }
 }
 
 #####################################################
