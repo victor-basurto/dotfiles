@@ -806,8 +806,14 @@ wk.add({
   mode = { "n", "v" },
   { "<leader>U", group = "[U]tils" }, -- naming
   { "<leader>Uc", group = "[c]onsole" }, -- naming
+  { "<leader>UD", group = "[D]ata" }, -- naming
+
   { "<leader>Ucl", group = "[l]og variable copy" }, -- create a `console.log()` with variable under cursor
   { "<leader>UcL", group = "[L]og full copy" }, -- create a `console.log()` with variable under cursor includes special characters
+
+  { "<leader>UDk", group = "[k]eep matching" }, -- create a `console.log()` with variable under cursor includes special characters
+  { "<leader>UDe", group = "[e]xclude matching" }, -- create a `console.log()` with variable under cursor includes special characters
+  { "<leader>UDa", group = "[a]any matching" }, -- create a `console.log()` with variable under cursor includes special characters
 })
 --- CONSOLE.LOG() --
 -- Custom log from any variable
@@ -829,6 +835,11 @@ keymap.set("n", "<leader>UcL", function()
   vim.fn.setreg("+", log)
   print("copied: " .. log)
 end, { desc = "[LOG] Full Token Copy console.log variable under cursor" })
+
+-- Keep ONLY lines containing `term` (equivalent to :g!/term/d)
+keymap.set({ "n", "v" }, "<leader>UDk", utils.buf_keep_matching, { desc = "Keep matching lines" })
+keymap.set({ "n", "v" }, "<leader>UDe", utils.buf_exclude_matching, { desc = "Exclude matching lines" })
+keymap.set({ "n", "v" }, "<leader>UDa", utils.buf_keep_any, { desc = "Keep lines matching any term" })
 
 -- Terminal --
 -- map <Esc> to behave like normal mode in terminal/input buffers
